@@ -1,67 +1,197 @@
-# HPX Vectorization Demo
+# HPX Examples
 
-A benchmark comparing execution policies and executor strategies for `hpx::reduce` on a 1,000,000-element `double` array. The dataset is sized to fit within an Apple M2's shared L2 cache (16 MiB), isolating CPU throughput from DRAM bandwidth.
+A collection of examples demonstrating HPX (High Performance ParalleX) features and patterns.
 
-## What it benchmarks
+## Examples
 
-Each variant reduces the same array using `std::plus<>` and is measured with [nanobench](https://github.com/martinus/nanobench):
+### Async Demo
+Demonstrates futures, coroutines, and the pattern of passing futures through intermediate layers while doing real work with other arguments. Shows ~3x speedup from parallel execution.
 
-| Variant | Description |
-|---|---|
-| `std::reduce` | Baseline: standard library sequential reduce |
-| `seq` | `hpx::execution::seq` — HPX sequential policy |
-| `unseq` | `hpx::execution::unseq` — SIMD vectorization, single-threaded |
-| `par` | `hpx::execution::par` — HPX thread pool, dynamic scheduling |
-| `fork_join dynamic` | `fork_join_executor` with dynamic loop schedule |
-| `fork_join static` | `fork_join_executor` with static loop schedule, bound priority |
-| `fork_join low-delay` | Static fork-join with 50 µs spin-wait threshold |
-| `fork_join high-priority` | Static fork-join with high thread priority and 50 µs spin-wait |
-| `par static_chunk` | `par` with `static_chunk_size` set to `N / num_threads` |
-| `par_simd` | `hpx::execution::par_simd` — parallel + SIMD (EVE backend) |
-
-## Dependencies
-
-- **HPX** with `DATAPAR` enabled (EVE backend), MPI parcelport, and C++23 — installed to `$HOME/MyProjects/hpx-install`
-- **nanobench** v4.3.11 (fetched automatically via `FetchContent`)
-- **LLVM/Clang** (Homebrew) as the C++ compiler
-
-## Building this project
+See [async_demo.md](async_demo.md) for details.
 
 ```bash
-cmake -S . -B build -G Ninja \
-  -DCMAKE_CXX_COMPILER=/opt/homebrew/opt/llvm/bin/clang++
-cmake --build build
+./build/async_demo --hpx:threads=4
 ```
 
-The build system locates HPX via `$HOME/MyProjects/hpx-install`. Compiler flags `-O3 -march=native -ffast-math` are applied automatically.
+### Vectorization Demo
+Benchmarks various HPX execution policies and executor strategies for `hpx::reduce`, comparing sequential, SIMD, and parallel approaches.
 
-## Building HPX (prerequisite)
-
-```bash
-cmake -G Ninja $HOME/repos/hpx \
-  -DCMAKE_INSTALL_PREFIX=$HOME/MyProjects/hpx-install \
-  -DHPX_WITH_CXX_STANDARD=23 \
-  -DHPX_WITH_DATAPAR=ON \
-  -DHPX_WITH_DATAPAR_BACKEND=EVE \
-  -DHPX_WITH_DATAPAR_EVE=ON \
-  -DHPX_WITH_EXAMPLES=OFF \
-  -DHPX_WITH_TESTS=OFF \
-  -DHPX_WITH_FETCH_EVE=ON \
-  -DHPX_WITH_MPI=ON \
-  -DHPX_WITH_PARCELPORT_MPI=ON \
-  -DHPX_WITH_COROUTINES=ON \
-  -DHPX_WITH_MALLOC=jemalloc \
-  -DHPX_WITH_FETCH_ASIO=ON \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_CXX_COMPILER=/opt/homebrew/opt/llvm/bin/clang++ \
-  -DMPI_CXX_COMPILER=/opt/homebrew/bin/mpicxx \
-  -DCMAKE_CXX_FLAGS="-O3 -march=native -ffast-math -fno-strict-aliasing"
-```
-
-## Running
+See [VECTORIZATION_DEMO.md](VECTORIZATION_DEMO.md) for details.
 
 ```bash
 ./build/vectorization_demo --hpx:threads=8
 ```
 
-nanobench prints a relative-performance table with each variant's speed compared to `std::reduce`.
+## Building HPX (prerequisite)
+
+### Prerequisites
+
+- C++23-capable compiler (GCC 11+, Clang 14+, or MSVC 2022+)
+- CMake 3.22+
+- Ninja (recommended) or Make
+- MPI implementation (OpenMPI, MPICH, or Intel MPI)
+- jemalloc (optional but recommended)
+
+### Basic Build Instructions
+
+1. **Clone HPX:**
+   ```bash
+   git clone https://github.com/STEllAR-GROUP/hpx.git <HPX_SOURCE_DIR>
+   cd <HPX_SOURCE_DIR>
+   git checkout v1.10.0  # or desired version
+   ```
+
+2. **Configure and build:**
+   ```bash
+   cmake -B build -G Ninja \
+     -DCMAKE_INSTALL_PREFIX=<HPX_INSTALL_PREFIX> \
+     -DCMAKE_BUILD_TYPE=Release \
+     -DHPX_WITH_CXX_STANDARD=23 \
+     -DHPX_WITH_DATAPAR=ON \
+     -DHPX_WITH_DATAPAR_BACKEND=EVE \
+     -DHPX_WITH_DATAPAR_EVE=ON \
+     -DHPX_WITH_EXAMPLES=OFF \
+     -DHPX_WITH_TESTS=OFF \
+     -DHPX_WITH_FETCH_EVE=ON \
+     -DHPX_WITH_MPI=ON \
+     -DHPX_WITH_PARCELPORT_MPI=ON \
+     -DHPX_WITH_COROUTINES=ON \
+     -DHPX_WITH_MALLOC=jemalloc \
+     -DHPX_WITH_FETCH_ASIO=ON
+   
+   cmake --build build
+   cmake --install build
+   ```
+
+   Replace `<HPX_SOURCE_DIR>` and `<HPX_INSTALL_PREFIX>` with your desired paths.
+
+### Platform-Specific Notes
+
+#### macOS (Apple Silicon/Intel with Homebrew)
+
+Install dependencies:
+```bash
+brew install cmake ninja llvm open-mpi jemalloc
+```
+
+Optional: Use Homebrew LLVM for better C++23 support:
+```bash
+cmake -B build -G Ninja \
+  -DCMAKE_CXX_COMPILER=/opt/homebrew/opt/llvm/bin/clang++ \
+  -DMPI_CXX_COMPILER=/opt/homebrew/bin/mpicxx \
+  -DCMAKE_INSTALL_PREFIX=<HPX_INSTALL_PREFIX> \
+  -DCMAKE_BUILD_TYPE=Release \
+  [... other HPX options from above ...]
+```
+
+#### Linux (Using Conda - Recommended)
+
+System compilers on many Linux distributions are too old for C++23. Using conda provides a modern toolchain:
+
+1. **Install Miniforge/Miniconda** (if not already installed):
+   ```bash
+   # Download and install Miniforge
+   wget https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh
+   bash Miniforge3-Linux-x86_64.sh
+   ```
+
+2. **Create and activate environment:**
+   ```bash
+   conda create -n hpx-dev
+   conda activate hpx-dev
+   ```
+
+3. **Install dependencies:**
+   ```bash
+   conda install -c conda-forge cmake ninja compilers mpich-mpicxx jemalloc
+   ```
+
+4. **Configure HPX:**
+   ```bash
+   cmake -B build -G Ninja \
+     -DCMAKE_CXX_COMPILER=mpicxx \
+     -DCMAKE_INSTALL_PREFIX=<HPX_INSTALL_PREFIX> \
+     -DCMAKE_BUILD_TYPE=Release \
+     -DHPX_WITH_CXX_STANDARD=23 \
+     -DHPX_WITH_DATAPAR=ON \
+     -DHPX_WITH_DATAPAR_BACKEND=EVE \
+     -DHPX_WITH_DATAPAR_EVE=ON \
+     -DHPX_WITH_EXAMPLES=OFF \
+     -DHPX_WITH_TESTS=OFF \
+     -DHPX_WITH_FETCH_EVE=ON \
+     -DHPX_WITH_MPI=ON \
+     -DHPX_WITH_PARCELPORT_MPI=ON \
+     -DHPX_WITH_COROUTINES=ON \
+     -DHPX_WITH_MALLOC=jemalloc \
+     -DHPX_WITH_FETCH_ASIO=ON \
+     -DHPX_WITH_FETCH_HWLOC=ON
+   
+   cmake --build build
+   cmake --install build
+   ```
+
+   **Note:** Using `mpicxx` as the compiler ensures MPI is properly configured. The `mpicxx` wrapper uses the conda C++ compiler internally.
+
+#### Linux (System Packages - Advanced)
+
+If you have a recent distribution with GCC 11+ or Clang 14+:
+
+**Ubuntu/Debian:**
+```bash
+sudo apt-get install cmake ninja-build g++-11 libopenmpi-dev libjemalloc-dev libhwloc-dev
+```
+
+**RHEL/CentOS/Fedora:**
+```bash
+sudo dnf install cmake ninja-build gcc-c++ openmpi-devel jemalloc-devel hwloc-devel
+```
+
+Then configure with `-DHPX_WITH_FETCH_HWLOC=ON` if hwloc is not found automatically.
+
+### Performance Optimization (Optional)
+
+For maximum performance, add architecture-specific flags:
+
+```bash
+-DCMAKE_CXX_FLAGS="-march=native -ffast-math -fno-strict-aliasing"
+```
+
+**Note:** `-march=native` optimizes for your CPU but makes binaries non-portable.
+
+## Building This Project
+
+### Prerequisites
+
+- HPX installed (see above)
+- CMake 3.22+
+- Ninja (recommended)
+
+### Build Instructions
+
+```bash
+cmake -B build -G Ninja \
+  -DCMAKE_PREFIX_PATH=<HPX_INSTALL_PREFIX>
+
+cmake --build build
+```
+
+If HPX is not in a standard location, use `CMAKE_PREFIX_PATH` to help CMake find it.
+
+### Platform-Specific Notes
+
+#### macOS with Homebrew LLVM
+
+If you built HPX with Homebrew LLVM, use the same compiler for this project:
+
+```bash
+cmake -B build -G Ninja \
+  -DCMAKE_CXX_COMPILER=/opt/homebrew/opt/llvm/bin/clang++ \
+  -DCMAKE_PREFIX_PATH=<HPX_INSTALL_PREFIX>
+
+cmake --build build
+```
+
+## Dependencies
+
+- **HPX** with `DATAPAR` enabled (EVE backend), MPI parcelport, and C++23
+- **nanobench** v4.3.11 (fetched automatically via `FetchContent`)

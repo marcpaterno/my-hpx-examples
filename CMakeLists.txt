@@ -2,9 +2,7 @@ cmake_minimum_required(VERSION 3.22)
 
 project(vectorization_demo LANGUAGES CXX)
 
-find_package(HPX REQUIRED iostreams
-    HINTS $ENV{HOME}/MyProjects/hpx-install
-)
+find_package(HPX REQUIRED iostreams)
 
 include(FetchContent)
 FetchContent_Declare(
