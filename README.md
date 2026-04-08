@@ -103,8 +103,10 @@ System compilers on many Linux distributions are too old for C++23. Using conda 
 
 3. **Install dependencies:**
    ```bash
-   conda install -c conda-forge cmake ninja compilers mpich-mpicxx jemalloc
+   conda install -c conda-forge cmake ninja compilers mpich-mpicxx boost
    ```
+
+   **Note:** We omit `jemalloc` from the conda environment because it can cause allocator conflicts with system libraries, leading to segmentation faults.
 
 4. **Configure HPX:**
    ```bash
@@ -122,15 +124,18 @@ System compilers on many Linux distributions are too old for C++23. Using conda 
      -DHPX_WITH_MPI=ON \
      -DHPX_WITH_PARCELPORT_MPI=ON \
      -DHPX_WITH_COROUTINES=ON \
-     -DHPX_WITH_MALLOC=jemalloc \
      -DHPX_WITH_FETCH_ASIO=ON \
-     -DHPX_WITH_FETCH_HWLOC=ON
+     -DHPX_WITH_FETCH_HWLOC=ON \
+     -DHPX_WITH_MALLOC=system
    
    cmake --build build
    cmake --install build
    ```
 
-   **Note:** Using `mpicxx` as the compiler ensures MPI is properly configured. The `mpicxx` wrapper uses the conda C++ compiler internally.
+   **Important notes:**
+   - Using `mpicxx` as the compiler ensures MPI is properly configured. The `mpicxx` wrapper uses the conda C++ compiler internally.
+   - **`-DHPX_WITH_MALLOC=system` is required** to avoid crashes with conda's jemalloc. Even without specifying jemalloc, CMake may auto-detect and enable it, causing segmentation faults during shutdown due to allocator conflicts between system glibc and conda's jemalloc.
+   - `-DHPX_WITH_FETCH_HWLOC=ON` is needed on Linux to let HPX fetch its own hwloc library.
 
 #### Linux (System Packages - Advanced)
 
