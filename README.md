@@ -61,7 +61,7 @@ cmake -G Ninja $HOME/repos/hpx \
 ## Running
 
 ```bash
-./build/vectorization_demo
+./build/vectorization_demo --hpx:threads=8
 ```
 
 nanobench prints a relative-performance table with each variant's speed compared to `std::reduce`.
